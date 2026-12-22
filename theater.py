@@ -96,9 +96,77 @@ def best_spot(chart, size):
 # -------- Level 4 --------
 # Run a night of bookings and cancellations.
 # Returns (final_chart, seated, waitlist).
-def run_night(chart, events):
-    return None
+# Mark seats as taken or open
+def update_seats(chart, row, seat, size, symbol):
+    current_row = chart[row - 1]
+    start = seat - 1
+    end = start + size
 
+    chart[row - 1] = current_row[:start] + symbol * size + current_row[end:]
+
+
+# Attempt to book seats for a group
+def book_group(chart, seated, name, size):
+    spot = best_spot(chart, size)
+
+    if spot is not None:
+        row, seat = spot
+        update_seats(chart, row, seat, size, "X")
+        seated[name] = spot
+        return True
+
+    return False
+
+
+def run_night(chart, events):
+    final_chart = chart.copy()
+    seated = {}
+    sizes = {}
+    waitlist = []
+
+    # Process each event in order
+    for event in events:
+
+        action = event[0]
+        name = event[1]
+
+        # Handle bookings
+        if action == "book":
+            size = event[2]
+            sizes[name] = size
+
+            if not book_group(final_chart, seated, name, size):
+                waitlist.append(name)
+
+        # Handle cancellations
+        elif action == "cancel":
+
+            if name in seated:
+                row, seat = seated[name]
+                size = sizes[name]
+
+                # Reopen the group's seats
+                update_seats(final_chart, row, seat, size, "O")
+
+                del seated[name]
+                del sizes[name]
+
+                # Check the entire waitlist
+                remaining = []
+
+                for person in waitlist:
+                    group_size = sizes[person]
+
+                    if not book_group(final_chart, seated, person, group_size):
+                        remaining.append(person)
+
+                waitlist = remaining
+
+            elif name in waitlist:
+                waitlist.remove(name)
+                del sizes[name]
+
+    return final_chart, seated, waitlist
 
 # -------- Level 5 --------
 # One spot per show for a group that stays all night, with the fewest moves.

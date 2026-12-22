@@ -54,7 +54,43 @@ def all_spots(chart, size):
 # The (row, seat) of the leftmost seat of the best spot, or None.
 # The README has the space rule, the distance rule and the tie rules.
 def best_spot(chart, size):
-    return None
+    spots = all_spots(chart, size)
+    best = None
+    best_distance = float("inf")
+
+    # Find the middle row of the theater
+    middle_row = (len(chart) + 1) / 2
+
+    for group in spots:
+        row, seat = group[0]
+        current_row = chart[row - 1]
+
+        # Check for empty space on both sides
+        left_space = seat == 1 or current_row[seat - 2] == "O"
+        right_space = seat + size - 1 == len(current_row) or current_row[seat + size - 1] == "O"
+
+        if left_space and right_space:
+
+            # Find the middle of the row and group
+            middle_seat = (len(current_row) + 1) / 2
+            group_middle = seat + (size - 1) / 2
+
+            # Calculate distance from the center
+            distance = abs(row - middle_row) + abs(group_middle - middle_seat)
+
+            # Check if this spot is closer
+            if distance < best_distance:
+                best = (row, seat)
+                best_distance = distance
+
+            # Handle ties
+            elif distance == best_distance:
+                if row > best[0]:
+                    best = (row, seat)
+                elif row == best[0] and seat < best[1]:
+                    best = (row, seat)
+
+    return best
 
 
 # -------- Level 4 --------

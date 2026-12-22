@@ -170,8 +170,82 @@ def run_night(chart, events):
 
 # -------- Level 5 --------
 # One spot per show for a group that stays all night, with the fewest moves.
+# Find all valid spots and their distances from the center
+def valid_spots(chart, size):
+    spots = {}
+    middle_row = (len(chart) + 1) / 2
+
+    for group in all_spots(chart, size):
+        row, seat = group[0]
+        current_row = chart[row - 1]
+
+        # Check for empty space on both sides
+        left_space = seat == 1 or current_row[seat - 2] == "O"
+        right_space = seat + size - 1 == len(current_row) or current_row[seat + size - 1] == "O"
+
+        if left_space and right_space:
+
+            # Calculate distance from the center
+            middle_seat = (len(current_row) + 1) / 2
+            group_middle = seat + (size - 1) / 2
+
+            distance = abs(row - middle_row) + abs(group_middle - middle_seat)
+
+            spots[(row, seat)] = distance
+
+    return spots
+
+
 def marathon_plan(shows, size):
-    return None
+    if not shows:
+        return []
+
+    plans = {}
+
+    # Go through each movie
+    for time, chart in shows:
+        spots = valid_spots(chart, size)
+
+        # Check if the group can fit
+        if not spots:
+            return None
+
+        new_plans = {}
+
+        for spot in spots:
+            distance = spots[spot]
+
+            # First movie requires no moves
+            if not plans:
+                new_plans[spot] = (0, distance, [spot])
+
+            else:
+                best = None
+
+                # Compare all previous seating options
+                for previous_spot in plans:
+                    moves, total_distance, path = plans[previous_spot]
+
+                    new_moves = moves
+
+                    if previous_spot != spot:
+                        new_moves += 1
+
+                    new_distance = total_distance + distance
+
+                    # Keep the plan with fewer moves
+                    # Use distance to break ties
+                    if best is None or (new_moves, new_distance) < best[:2]:
+                        best = (new_moves, new_distance, path + [spot])
+
+                new_plans[spot] = best
+
+        plans = new_plans
+
+    # Find the best overall plan
+    best_plan = min(plans.values())
+
+    return best_plan[2]
 
 
 if __name__ == "__main__":
